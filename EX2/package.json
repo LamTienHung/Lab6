@@ -1,0 +1,29 @@
+{
+  "name": "lab6-ex2",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "scripts": {
+    "server": "tsx src/server/index.ts",
+    "agent": "tsx src/agent/run.ts",
+    "inspect": "npx @modelcontextprotocol/inspector tsx src/server/index.ts",
+    "typecheck": "tsc --noEmit"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "dependencies": {
+    "@ai-sdk/google": "latest",
+    "@ai-sdk/mcp": "latest",
+    "@modelcontextprotocol/server": "latest",
+    "@playwright/mcp": "latest",
+    "ai": "latest",
+    "dotenv": "^16.4.5",
+    "zod": "^4.1.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.0",
+    "tsx": "^4.19.0",
+    "typescript": "~5.9.0"
+  }
+}
