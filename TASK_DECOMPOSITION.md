@@ -7,6 +7,7 @@ Updated after each exercise (EX) or homework (HW) is completed.
 | Folder | Source slides | Tasks | Commits | Status |
 |---|---|---|---|---|
 | `EX0/` | 7, 8, 23 | 11 | 12 (+1 repo cleanup) | Done |
+| `EX1/` | 10, 11, 12, 24, 25, 30 | 12 | 12 | Done |
 
 ---
 
@@ -35,7 +36,6 @@ make forms accessible, and replace the broken feed code with native FormData and
 Repo cleanup commit (not part of EX0 scope): `chore: remove placeholder README`.
 
 ### Dependency Order
-Files were created leaf-first so every import already existed:
 `index.css` → `firebase.ts` → `auth.ts` → `post.ts` → `mockPosts.ts` → `api.ts` → `useAuth.ts`
 → `useSocialFeed.ts` → `AuthDialog.tsx` → `PostCard.tsx` → `Feed.tsx` → `PostForm.tsx` → `App.tsx`.
 
@@ -57,3 +57,56 @@ Files were created leaf-first so every import already existed:
 ### Known Limitations
 - No backend yet: posts use local `blob:` URLs and disappear on reload (replaced in EX1 / Sprint 2).
 - Header may show email instead of username right after sign-up until the page is reloaded.
+
+---
+
+## EX1 — Exercises 1.1 + 1.2
+
+### Goal
+Replace legacy GridFS with a signed direct-upload architecture (Cloudinary), and build a hardened
+Express 5 + Mongoose 8 media API: Firebase token guard, Zod contracts, Multer limits and magic-byte sniffing.
+
+### Requirement → Task Mapping
+| # | Requirement (slide) | Task | Files | Commit |
+|---|---|---|---|---|
+| T1 | Express 5 + TS strict backend (11) | Scaffold API project, env template | `EX1/package.json`, `package-lock.json`, `tsconfig.json`, `.env.example` | `chore(EX1): scaffold Express 5 + TypeScript strict API` |
+| T2 | Why GridFS fails + 3-step flow (10) | Architecture doc with Mermaid sequence diagram | `ARCHITECTURE.md` | `docs(EX1): document signed direct-upload architecture replacing GridFS` |
+| T3 | Secret isolation (12) | Zod env contract, typed `req.user` | `src/config/env.ts`, `src/types/express.d.ts` | `feat(EX1): Zod-validated server env and typed req.user` |
+| T4 | Purge Mongoose 5 callbacks / flags (11) | Promise-based connect, graceful close | `src/lib/db.ts` | `feat(EX1): Mongoose 8 promise connection without legacy flags` |
+| T5 | Firebase Bearer guard → 401 (12) | Admin SDK + middleware | `src/lib/firebaseAdmin.ts`, `src/middleware/auth.ts` | `feat(EX1): Firebase Admin bearer token guard returning 401` |
+| T6 | MIME ∈ jpeg/png/webp, ≤ 5 MB; magic bytes (11, 12) | Upload policy schema + signature sniffer | `src/schemas/media.ts`, `src/lib/magicBytes.ts` | `feat(EX1): upload policy schema and magic-byte image sniffing` |
+| T7 | Signed direct upload (10, 30) | Cloudinary signing + buffer upload | `src/lib/storage.ts` | `feat(EX1): Cloudinary signed upload and buffer upload helpers` |
+| T8 | Post schema, timestamps, createdAt index (11) | Model + create-post contract | `src/models/Post.ts`, `src/schemas/post.ts` | `feat(EX1): Post model with createdAt index and create-post schema` |
+| T9 | Multer ≥ 2.3.0, `fileSize` 5 MB (11) | Hardened avatar pipeline | `src/middleware/upload.ts` | `feat(EX1): harden Multer avatar upload with limits and fileFilter` |
+| T10 | Express 5 native async errors (11) | Central error handler | `src/middleware/error.ts` | `feat(EX1): central Express 5 error handler for Zod and Multer` |
+| T11 | `POST /api/v2/media/sign`, `/api/v2/posts` (12, 25) | Routes | `src/routes/media.ts`, `src/routes/posts.ts` | `feat(EX1): media sign/avatar and posts routes` |
+| T12 | Compose server | CORS allowlist, JSON limit, graceful shutdown | `src/app.ts`, `src/server.ts` | `feat(EX1): compose app with CORS allowlist and graceful shutdown` |
+
+### Dependency Order
+`express.d.ts` → `env.ts` → `db.ts` → `firebaseAdmin.ts` → `schemas/media.ts` → `magicBytes.ts` → `storage.ts`
+→ `schemas/post.ts` → `Post.ts` → `auth.ts` → `upload.ts` → `error.ts` → `routes/media.ts` → `routes/posts.ts` → `app.ts` → `server.ts`.
+
+### Verification Checklist (PowerShell + curl against `http://localhost:8080/api/v2`)
+| Check | Expected | Result |
+|---|---|---|
+| Type safety | `npm run typecheck` → 0 errors | [x] |
+| Startup | `[db] MongoDB connected`, `[api] Listening on :8080` | [x] |
+| Health | `GET /health` → 200 | [x] |
+| Auth guard | `POST /media/sign` without token → 401 | [x] |
+| Invalid MIME | `mimeType: image/gif` → 400 | [x] |
+| Oversized | `size: 6291456` → 400 | [x] |
+| Signed fields | `POST /media/sign` → 200 with `folder`, `public_id`, `allowed_formats`, `signature` | [x] |
+| Direct upload | POST file + signed fields to Cloudinary → `secure_url` | [x] |
+| Signature scoping | Change signed `folder` → Cloudinary "Invalid Signature" | [ ] |
+| Create post | `POST /posts` with own `secure_url` → 201, stored with token `authorUid` | [x] |
+| Foreign URL | `POST /posts` with external URL → 400 | [x] |
+| Feed | `GET /posts` → 200, newest first | [x] |
+| Avatar real image | `POST /media/avatar` → 201 + `avatarUrl` | [x] |
+| Avatar fake `.jpg` | Text file declared `image/jpeg` → 400 (magic bytes) | [x] |
+| Avatar wrong MIME | `text/plain` → 400 (fileFilter) | [x] |
+| Multer version | `npm ls multer` → 2.5.0 (≥ 2.3.0) | [x] |
+
+### Known Limitations
+- Cloudinary signatures stay valid for a fixed 1 hour (slide 30 uses `ttl: 3600`); the ≤ 300 s rule of R2/S3 presigned URLs
+  cannot be configured. Mitigated by a server-chosen folder and a one-time random `public_id` per signature.
+- Pusher broadcast on new posts and the frontend `MediaUpload` component belong to Sprint 2 (EX0 ↔ EX1 integration).
