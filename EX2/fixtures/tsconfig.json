@@ -1,0 +1,13 @@
+{
+  // Editor-only config for intentionally broken audit fixtures.
+  // Not part of `npm run typecheck`; just lets VS Code parse JSX without React types.
+  "compilerOptions": {
+    "target": "ES2022",
+    "jsx": "preserve",
+    "noEmit": true,
+    "strict": false,
+    "noImplicitAny": false,
+    "skipLibCheck": true
+  },
+  "include": ["src"]
+}
