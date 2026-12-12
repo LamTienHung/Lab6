@@ -5,8 +5,8 @@ interface PostCardProps {
   post: Post;
 }
 
-// Accessible post card: real <button>s with aria-pressed / aria-label,
-// no clickable <div className="post__option"> and no console.log in JSX
+// Accessible post card: real <button>s, constant accessible names that contain the visible
+// label (WCAG 2.5.3 Label in Name), toggle state exposed only through aria-pressed.
 export function PostCard({ post }: PostCardProps) {
   const [liked, setLiked] = useState(false);
   const [verified, setVerified] = useState(false);
@@ -33,27 +33,32 @@ export function PostCard({ post }: PostCardProps) {
       <p>{post.caption}</p>
 
       <div className="post-actions">
+        {/* Name stays "Like …"; pressed state is announced via aria-pressed, icon changes only */}
         <button
           type="button"
           aria-pressed={liked}
-          aria-label={liked ? `Unlike post by ${post.username}` : `Like post by ${post.username}`}
+          aria-label={`Like post by ${post.username}`}
           onClick={() => setLiked((v) => !v)}
         >
-          {liked ? '♥ Liked' : '♡ Like'}
+          <span aria-hidden="true">{liked ? '♥' : '♡'}</span> Like
         </button>
 
         <button
           type="button"
           aria-pressed={verified}
-          aria-label={verified ? 'Remove verification' : 'Verify evidence'}
+          aria-label={`Verify evidence by ${post.username}`}
           onClick={() => setVerified((v) => !v)}
         >
-          {verified ? '✔ Verified' : 'Verify'}
+          <span aria-hidden="true">{verified ? '✔' : '○'}</span> Verify
         </button>
 
-        <button type="button" aria-label="Copy evidence link" onClick={() => void handleShare()}>
-          {copied ? 'Copied!' : 'Share'}
+        <button type="button" aria-label={`Share evidence by ${post.username}`} onClick={() => void handleShare()}>
+          Share
         </button>
+        {/* Copy feedback is announced politely instead of renaming the button */}
+        <span className="sr-status" role="status" aria-live="polite">
+          {copied ? 'Link copied' : ''}
+        </span>
       </div>
     </article>
   );
