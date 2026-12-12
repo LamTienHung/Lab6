@@ -19,3 +19,6 @@ test-results/
 
 # EX2 test sandbox
 .tmp-tests/
+
+# Playwright MCP runtime output (agent snapshots)
+.playwright-mcp/
