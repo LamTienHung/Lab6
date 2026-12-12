@@ -8,6 +8,7 @@ Updated after each exercise (EX) or homework (HW) is completed.
 |---|---|---|---|---|
 | `EX0/` | 7, 8, 23 | 11 | 12 (+1 repo cleanup) | Done |
 | `EX1/` | 10, 11, 12, 24, 25, 30 | 12 | 12 | Done |
+| `EX2/` | 13, 14, 17, 26, 27, 31 | 12 | 12 | Done |
 
 ---
 
@@ -110,3 +111,55 @@ Express 5 + Mongoose 8 media API: Firebase token guard, Zod contracts, Multer li
 - Cloudinary signatures stay valid for a fixed 1 hour (slide 30 uses `ttl: 3600`); the ≤ 300 s rule of R2/S3 presigned URLs
   cannot be configured. Mitigated by a server-chosen folder and a one-time random `public_id` per signature.
 - Pusher broadcast on new posts and the frontend `MediaUpload` component belong to Sprint 2 (EX0 ↔ EX1 integration).
+
+---
+
+## EX2 — Exercises 2.1 + 2.2
+
+### Goal
+Build a custom MCP server (SDK v2, spec 2026-07-28) exposing typed, read-only web-dev audit tools over stdio,
+and a bounded `ToolLoopAgent` that combines it with Playwright MCP, proposes fixes, and writes files only after human approval.
+
+### Requirement → Task Mapping
+| # | Requirement (slide) | Task | Files | Commit |
+|---|---|---|---|---|
+| T1 | Planted defects for detection (17) | Broken fixture component (+ local fake `.env`, gitignored) | `fixtures/src/BadCard.tsx`, `fixtures/tsconfig.json` | `test(EX2): add intentionally broken fixture component for audits` |
+| T2 | stdio discipline (13, 26) | stderr-only logger | `src/shared/log.ts` | `feat(EX2): stderr-only logger to keep stdio JSON-RPC clean` |
+| T3 | Safe file access for agent tools | Path-traversal guard, skip-list, size/file caps | `src/shared/walk.ts` | `feat(EX2): sandboxed file walker with traversal guard and limits` |
+| T4 | `check_env_leaks` tool, `isError`, `structuredContent` (13, 17) | Secret / `.env` / Heroku scanner with masking | `src/server/tools/checkEnvLeaks.ts` | `feat(EX2): check_env_leaks tool with masked findings` |
+| T5 | `audit_wcag_buttons` tool (17) | Clickable non-button + unnamed button scanner (comment-aware) | `src/server/tools/auditWcagButtons.ts` | `feat(EX2): audit_wcag_buttons tool, ignoring tags inside comments` |
+| T6 | v2 `registerTool` + `serveStdio` (13, 26) | Server factory registering tools | `src/server/index.ts` | `feat(EX2): MCP v2 server registering tools over stdio` |
+| T7 | Project scaffold | Dependencies, scripts (`server`, `agent`, `inspect`), env template | `package.json`, `package-lock.json`, `tsconfig.json`, `.env.example` | `chore(EX2): scaffold MCP server v2 + agent project` |
+| T8 | Agents must quote real code (fix for hallucinated patches) | `read_source` read-only tool | `src/server/tools/readSource.ts`, `src/server/index.ts` | `feat(EX2): read_source tool so agents quote real code instead of guessing` |
+| T9 | Playwright MCP `browser_snapshot` (14) | Stdio clients for audit server + read-only Playwright tools | `src/agent/mcpClients.ts` | `feat(EX2): connect audit server and read-only Playwright MCP over stdio` |
+| T10 | Mutating tool behind HITL gate (27, 31) | `applyPatch` with sandbox guards and serialized writes | `src/agent/applyPatch.ts` | `feat(EX2): approval-gated applyPatch with sandbox guards and write lock` |
+| T11 | `ToolLoopAgent`, `stopWhen`, `toolApproval` (14, 27) | Bounded Gemini agent with explicit procedure | `src/agent/qaAgent.ts`, `.env.example` | `feat(EX2): bounded ToolLoopAgent with stopWhen and toolApproval` |
+| T12 | Human approval flow (27) | CLI runner: y/N prompt, rejection reasons, real patch outcome | `src/agent/run.ts` | `feat(EX2): CLI runner with y/N approvals and rejection reasons` |
+
+### Dependency Order
+`log.ts` → `walk.ts` → `checkEnvLeaks.ts` → `auditWcagButtons.ts` → `readSource.ts` → `server/index.ts`
+→ `mcpClients.ts` → `applyPatch.ts` → `qaAgent.ts` → `run.ts`.
+
+### Verification Checklist
+| Check | Expected | Result |
+|---|---|---|
+| Type safety | `npm run typecheck` → 0 errors | [x] |
+| Inspector connect | `mcp-audit-server` over STDIO, Tools listed | [x] |
+| Tool metadata | Title, READ-ONLY badge, described `dir` input | [x] |
+| `check_env_leaks` | `isError: true`, 6 findings, secret values masked | [x] |
+| `audit_wcag_buttons` | `isError: true`, 3 violations (div, span, unnamed button) | [x] |
+| Path traversal | `dir=../EX1` → "outside the project root", server keeps running | [ ] |
+| Agent tool set | 6 tools: 3 audit + `browser_navigate`, `browser_snapshot` + `applyPatch` | [x] |
+| Step / round caps | `isStepCount(15)` per round, ≤ 5 rounds; agent stopped by round 3 | [x] |
+| Live accessibility tree | `browser_snapshot` called with EX0 running | [x] |
+| `read_source` before patch | Patches quote file text verbatim | [x] |
+| HITL approve | Approved `<div>` / `<span>` patches → `[applyPatch] APPLIED`, visible in `git diff` | [x] |
+| HITL reject | Mislabelled `aria-label="Verify…"` patch rejected → file unchanged | [x] |
+| No lost updates | Two approved patches on one file both present in `git diff` | [x] |
+| Secrets not auto-patched | `.env` / secret findings left for a human | [x] |
+
+### Known Limitations
+- `@playwright/mcp` uses the locally installed Chrome; machines without Chrome need `npx playwright install chromium`.
+- Gemini free tier has rate limits; long agent runs may hit quota.
+- The agent's semantic judgement is not reliable (it kept labelling the Like button "Verify"); the human approval gate is mandatory.
+- Inspector 2.13 negotiated the older 2025-11-25 protocol era; the server supports both revisions.
