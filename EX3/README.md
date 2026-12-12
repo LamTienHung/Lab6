@@ -13,6 +13,7 @@ Screenshots for every gate are in [`../evidence/EX3`](../evidence/EX3).
 | Lint configs | `EX0/eslint.config.js`, `EX1/eslint.config.js`, `EX2/eslint.config.js` |
 | Unit / integration tests | `EX0/tests/unit`, `EX1/tests`, `EX2/tests` |
 | E2E + accessibility tests | `EX0/tests/e2e/feed.spec.ts` |
+| Branch protection on `main` | GitHub Settings → Branches (see §6) |
 
 ## 2. Quality Gates (slide 15 / slide 32)
 | # | Gate | Command | Runs in | What it blocks |
@@ -54,11 +55,20 @@ cd EX2; npm ci; npm run typecheck; npm run lint; npm test; cd ..
 ```
 
 ## 6. Making the Gates Blocking (branch protection)
-A green/red check only blocks merges when GitHub requires it:
-1. GitHub repo → **Settings → Branches → Add branch ruleset** (or *Add rule*) for `main`.
-2. Enable **Require a pull request before merging** and **Require status checks to pass**.
-3. Select the checks: `EX0 · typecheck → lint → test`, `EX1 · …`, `EX2 · …`, `EX0 · Playwright E2E + axe WCAG`.
-4. Save. From now on a red pipeline makes the PR unmergeable.
+A green/red check only blocks changes when GitHub requires it. Configured on this repo as a classic rule:
+
+1. GitHub repo → **Settings → Branches → Add classic branch protection rule**, pattern `main`.
+2. **Require status checks to pass before merging** — enabled.
+   - **Require branches to be up to date before merging** — enabled.
+   - Required checks (job `name:` values from `ci.yml`):
+     `EX0 · typecheck → lint → test`, `EX1 · typecheck → lint → test`,
+     `EX2 · typecheck → lint → test`, `EX0 · Playwright E2E + axe WCAG`.
+3. Force pushes and branch deletion stay blocked (defaults).
+4. **Require a pull request** and **Do not allow bypassing** are left off: this is a single-developer repo,
+   so the owner (admin) can still push to `main`; GitHub reports it as a bypassed rule and CI still runs on that push.
+
+For a team repo, also enable **Require a pull request before merging** (1 approval) and **Do not allow bypassing**,
+so a red pipeline makes every PR unmergeable, admins included.
 
 ## 7. Evidence
 | Evidence | File |
@@ -67,3 +77,4 @@ A green/red check only blocks merges when GitHub requires it:
 | CI run #2 all 4 jobs green | `evidence/EX3/08-actions-run2-all-green.png` |
 | Local test results | `evidence/EX3/09-…`, `10-…`, `11-…` |
 | Bugs caught by gates | `evidence/EX3/02-…`, `03-…`, `04-…` |
+| Branch protection with 4 required checks | `evidence/EX3/12-branch-protection.png` |
