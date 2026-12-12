@@ -1,0 +1,86 @@
+name: Lab6 CI Quality Gates
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+# Read-only token: CI never needs to write to the repository
+permissions:
+  contents: read
+
+# A newer push cancels the still-running pipeline of the same branch
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  quality-gate:
+    name: ${{ matrix.project }} · typecheck → lint → test
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false # report every folder, not just the first failure
+      matrix:
+        project: [EX0, EX1, EX2]
+    defaults:
+      run:
+        working-directory: ${{ matrix.project }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: ${{ matrix.project }}/package-lock.json
+
+      - name: Install (lockfile only)
+        run: npm ci
+
+      - name: TypeScript strict check
+        run: npm run typecheck
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Unit & integration tests (Vitest)
+        run: npm test
+
+  e2e:
+    name: EX0 · Playwright E2E + axe WCAG
+    runs-on: ubuntu-latest
+    needs: quality-gate # only spend browser minutes once the cheap gates are green
+    defaults:
+      run:
+        working-directory: EX0
+    env:
+      # Fake public web config: the E2E flows never call Firebase over the network
+      VITE_FIREBASE_API_KEY: ci-fake-api-key
+      VITE_FIREBASE_AUTH_DOMAIN: lab6-ci.firebaseapp.com
+      VITE_FIREBASE_PROJECT_ID: lab6-ci
+      VITE_FIREBASE_APP_ID: 1:000000000000:web:ci
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: EX0/package-lock.json
+
+      - name: Install (lockfile only)
+        run: npm ci
+
+      - name: Install Playwright browser
+        run: npx playwright install --with-deps chromium
+
+      - name: End-to-end tests
+        run: npx playwright test
+
+      - name: Upload Playwright report on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report
+          path: EX0/playwright-report
+          retention-days: 7
