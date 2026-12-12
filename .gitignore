@@ -16,3 +16,6 @@ Thumbs.db
 # Test artifacts
 playwright-report/
 test-results/
+
+# EX2 test sandbox
+.tmp-tests/
