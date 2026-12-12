@@ -4,13 +4,15 @@ import { log } from '../shared/log';
 import { PROJECT_ROOT } from '../shared/walk';
 import { registerCheckEnvLeaks } from './tools/checkEnvLeaks';
 import { registerAuditWcagButtons } from './tools/auditWcagButtons';
+import { registerReadSource } from './tools/readSource';
 
 // Custom MCP server (SDK v2, spec 2026-07-28) exposing web-dev audit tools over stdio.
 // stdout is reserved for JSON-RPC frames; all diagnostics go through `log` (stderr).
 function createServer(): McpServer {
-  const server = new McpServer({ name: 'mcp-audit-server', version: '2.0.0' });
+  const server = new McpServer({ name: 'mcp-audit-server', version: '2.1.0' });
   registerCheckEnvLeaks(server);
   registerAuditWcagButtons(server);
+  registerReadSource(server); // read-only: lets agents quote real code instead of guessing
   return server;
 }
 
