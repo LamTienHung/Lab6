@@ -1,165 +1,151 @@
 # TASK_DECOMPOSITION.md — Lab 6
 
-How each exercise is broken into tasks, files, commits and checks.
-Updated after each exercise (EX) or homework (HW) is completed.
+How each exercise was broken into small, verifiable tasks, each with its own check.
+Rule: one task produces one commit, and every task has a check that proves it is done.
+This file is updated after each exercise (EX) or homework (HW) is completed.
 
-## Overview
-| Folder | Source slides | Tasks | Commits | Status |
+## 0. Method
+1. Read the exercise spec and list the required behaviours and the forbidden patterns.
+2. Order the files by dependency (config → types/schemas → libs → hooks/middleware → components/routes → entry).
+3. Write one file at a time; run `npm run typecheck` before moving on, so no file is ever red.
+4. Verify manually first, then lock the behaviour in with automated tests (Vitest / Playwright).
+5. Commit atomically from the repo root, using `type(EXn): summary`.
+6. Record every AI mistake in `AI_FAILURE_AUDIT.md` and every new rule in `PROJECT_RULES.md`.
+
+## 1. Overview
+| Folder | Spec | Tasks | Tests | Status |
 |---|---|---|---|---|
-| `EX0/` | 7, 8, 23 | 11 | 12 (+1 repo cleanup) | Done |
-| `EX1/` | 10, 11, 12, 24, 25, 30 | 12 | 12 | Done |
-| `EX2/` | 13, 14, 17, 26, 27, 31 | 12 | 12 | Done |
+| `EX0/` | Ex 0.1 + 0.2 — React 19 / Firebase v10 / FormData / Pusher | 10 | 14 unit + 4 E2E (axe) | Done |
+| `EX1/` | Ex 1.1 + 1.2 — Express 5 / Mongoose 8 / Cloudinary signed upload / Multer 2 | 11 | 25 | Done |
+| `EX2/` | Ex 2.1 + 2.2 — MCP server (SDK v2) / ToolLoopAgent + Playwright MCP | 11 | 21 | Done |
+| `EX3/` | Ex 3.1 + 3.2 — AGENTS.md / CI gates / 2026 career skills | 9 | runs all 64 | Done |
 
 ---
 
-## EX0 — Exercises 0.1 + 0.2
+## 2. EX0 — Exercises 0.1 + 0.2 (React 19 social feed)
 
-### Goal
-Upgrade the legacy Lab 6 frontend to React 19 + TypeScript strict, fix the auth keystroke storm,
-make forms accessible, and replace the broken feed code with native FormData and Pusher delta sync.
+### 2.1 Requirements extracted
+- Replace legacy code: `createRoot` (no `ReactDOM.render`), Firebase v10 modular (no v8 namespaced API), browser `FormData` (no `form-data` package).
+- Accessible auth dialog (native `<dialog>`, labelled inputs) and post form (uncontrolled, Zod-validated).
+- Feed with real-time delta sync over Pusher: merge by `_id`, no full refetch, clean unsubscribe.
+- WCAG 2.2 for Like / Verify / Share: real `<button>`, `aria-pressed`, constant accessible names.
 
-### Requirement → Task Mapping
-| # | Requirement (slide) | Task | Files | Commit |
-|---|---|---|---|---|
-| T0 | Secret isolation (7) | Gitignore all `.env` files and `node_modules` | `.gitignore` | `chore: add root gitignore for env files and node_modules` |
-| T1 | TS strict (7) | Scaffold Vite + React 19 + strict tsconfig | `EX0/package.json`, `tsconfig.json`, `vite.config.ts` | `chore(EX0): scaffold Vite + React 19 + TypeScript strict` |
-| T2 | Purge `ReactDOM.render` (7) | Mount with `createRoot`, type `import.meta.env` | `index.html`, `src/main.tsx`, `src/vite-env.d.ts` | `feat(EX0): mount app with React 19 createRoot, typed env vars` |
-| T3 | Firebase v10 modular + `VITE_*` env (7) | Init Firebase from env, validate env with Zod | `.env.example`, `src/lib/firebase.ts` | `feat(EX0): init Firebase v10 modular SDK with Zod env validation` |
-| T4 | Zod credential schemas (7) | Sign-in / sign-up schemas | `src/schemas/auth.ts` | `feat(EX0): add Zod schemas for sign-in and sign-up payloads` |
-| T5 | Kill keystroke auth storm (7) | `onAuthStateChanged` once with `[]` deps + cleanup | `src/hooks/useAuth.ts` | `fix(EX0): subscribe auth state once to stop keystroke auth storm` |
-| T6 | Accessible `<dialog>`, `useId` labels, form `onSubmit` (7) | Native dialog auth form, uncontrolled inputs | `src/components/AuthDialog.tsx` | `feat(EX0): accessible native dialog auth form with useId labels` |
-| T7 | Typed post contract (23) | `PostSchema`, `PostInputSchema`, seed posts | `src/types/post.ts`, `src/data/mockPosts.ts` | `feat(EX0): add Post Zod contract and seed posts` |
-| T8 | Remove Node `form-data`, fix `postDat` (8) | Submit with native `FormData`, check `res.ok`, demo mode | `src/lib/api.ts` | `fix(EX0): submit posts with native FormData, drop form-data package` |
-| T9 | Delta sync + teardown (8, 23) | `useSocialFeed` with `_id` dedup and Pusher cleanup | `src/hooks/useSocialFeed.ts` | `feat(EX0): Pusher delta feed sync with _id dedup and teardown` |
-| T10 | Stable keys, semantic buttons, no JSX `console.log` (8) | Post card, feed, post form | `src/components/PostCard.tsx`, `Feed.tsx`, `PostForm.tsx` | `fix(EX0): semantic buttons, aria-pressed, stable post keys` |
-| T11 | Compose UI (7, 8) | Wire auth, form and feed; styles with 44px targets + focus rings | `src/App.tsx`, `src/index.css` | `feat(EX0): compose auth, post form and feed in App` |
+### 2.2 Tasks
+| # | Task | Files | Check |
+|---|---|---|---|
+| T0.1 | Vite + React 19 + TS strict scaffold | `package.json`, `tsconfig.json`, `vite.config.ts`, `index.html`, `.env.example` | `npm run typecheck` clean |
+| T0.2 | Env typing + Firebase v10 init | `src/vite-env.d.ts`, `src/lib/firebase.ts` | Typecheck; app boots without console errors |
+| T0.3 | Zod schemas + post types | `src/schemas/auth.ts`, `src/types/post.ts` | Unit tests (14) |
+| T0.4 | API wrapper + mock data | `src/lib/api.ts`, `src/data/mockPosts.ts` | `res.ok` checked; feed renders mock posts |
+| T0.5 | Auth hook (`onAuthStateChanged`, `[]` deps) | `src/hooks/useAuth.ts` | Sign up / log out / sign in works |
+| T0.6 | Feed hook with `mergePost` + Pusher cleanup | `src/hooks/useSocialFeed.ts` | No duplicates; StrictMode double-mount clean |
+| T0.7 | Auth dialog (`<dialog>`, `useId` labels) | `src/components/AuthDialog.tsx` | Keyboard-only flow; Esc closes |
+| T0.8 | Post form (FormData, uncontrolled) | `src/components/PostForm.tsx` | New post appears at top |
+| T0.9 | Post card + feed + app shell + styles | `PostCard.tsx`, `Feed.tsx`, `App.tsx`, `main.tsx`, `index.css` | Like / Verify / Share toggle; `aria-pressed` updates |
+| T0.10 | Quality gates (ESLint, Vitest, Playwright + axe) | `eslint.config.js`, `vitest.config.ts`, `tests/**`, `playwright.config.ts` | lint 0 · 14 unit · 4 E2E pass |
 
-Repo cleanup commit (not part of EX0 scope): `chore: remove placeholder README`.
-
-### Dependency Order
-`index.css` → `firebase.ts` → `auth.ts` → `post.ts` → `mockPosts.ts` → `api.ts` → `useAuth.ts`
-→ `useSocialFeed.ts` → `AuthDialog.tsx` → `PostCard.tsx` → `Feed.tsx` → `PostForm.tsx` → `App.tsx`.
-
-### Verification Checklist
-| Check | How | Result |
-|---|---|---|
-| Type safety | `npm run typecheck` | [ ] |
-| Sign up (Email/Password) | Create account in dialog, user appears in Firebase Users tab | [x] |
-| Sign in / Log out | Log out, sign in again with same credentials | [ ] |
-| Zod form errors | Invalid email / short password shows red `role="alert"` message | [ ] |
-| Keyboard dialog | Tab stays inside dialog, Esc closes it | [ ] |
-| Post evidence | Caption + image appears at top of feed | [x] |
-| Upload guard | File > 5MB or `.gif` is rejected before sending | [ ] |
-| Accessible actions | Like / Verify toggle `aria-pressed`, Share shows "Copied!" | [ ] |
-| Stable keys | No React `key` warning in Console | [ ] |
-| Console clean | Hard reload → 0 errors / 0 warnings | [ ] |
-| Real-time dedup (optional) | Send same Pusher `inserted` event twice → only one card | [ ] |
-
-### Known Limitations
-- No backend yet: posts use local `blob:` URLs and disappear on reload (replaced in EX1 / Sprint 2).
-- Header may show email instead of username right after sign-up until the page is reloaded.
+### 2.3 Verification results
+- Typecheck clean, lint clean, Vitest 14/14, Playwright 4/4 (axe: 0 violations after F-21 fix).
+- Manual: sign up `test1@gmail.com` → post → Like / Verify / Share → console clean.
 
 ---
 
-## EX1 — Exercises 1.1 + 1.2
+## 3. EX1 — Exercises 1.1 + 1.2 (Express 5 API, secure media)
 
-### Goal
-Replace legacy GridFS with a signed direct-upload architecture (Cloudinary), and build a hardened
-Express 5 + Mongoose 8 media API: Firebase token guard, Zod contracts, Multer limits and magic-byte sniffing.
+### 3.1 Requirements extracted
+- Express 5 async handlers (no try/catch), Mongoose 8 promises, firebase-admin modular token check.
+- Media never stored in MongoDB; evidence images go straight to object storage via a signed request
+  (Cloudinary chosen instead of R2: no payment card required — see F-08).
+- Avatar proxy upload hardened: Multer ≥ 2.3.0 limits, MIME filter, magic-byte sniff.
+- Identity from the verified token only; Zod validation at every boundary; CORS allowlist.
 
-### Requirement → Task Mapping
-| # | Requirement (slide) | Task | Files | Commit |
-|---|---|---|---|---|
-| T1 | Express 5 + TS strict backend (11) | Scaffold API project, env template | `EX1/package.json`, `package-lock.json`, `tsconfig.json`, `.env.example` | `chore(EX1): scaffold Express 5 + TypeScript strict API` |
-| T2 | Why GridFS fails + 3-step flow (10) | Architecture doc with Mermaid sequence diagram | `ARCHITECTURE.md` | `docs(EX1): document signed direct-upload architecture replacing GridFS` |
-| T3 | Secret isolation (12) | Zod env contract, typed `req.user` | `src/config/env.ts`, `src/types/express.d.ts` | `feat(EX1): Zod-validated server env and typed req.user` |
-| T4 | Purge Mongoose 5 callbacks / flags (11) | Promise-based connect, graceful close | `src/lib/db.ts` | `feat(EX1): Mongoose 8 promise connection without legacy flags` |
-| T5 | Firebase Bearer guard → 401 (12) | Admin SDK + middleware | `src/lib/firebaseAdmin.ts`, `src/middleware/auth.ts` | `feat(EX1): Firebase Admin bearer token guard returning 401` |
-| T6 | MIME ∈ jpeg/png/webp, ≤ 5 MB; magic bytes (11, 12) | Upload policy schema + signature sniffer | `src/schemas/media.ts`, `src/lib/magicBytes.ts` | `feat(EX1): upload policy schema and magic-byte image sniffing` |
-| T7 | Signed direct upload (10, 30) | Cloudinary signing + buffer upload | `src/lib/storage.ts` | `feat(EX1): Cloudinary signed upload and buffer upload helpers` |
-| T8 | Post schema, timestamps, createdAt index (11) | Model + create-post contract | `src/models/Post.ts`, `src/schemas/post.ts` | `feat(EX1): Post model with createdAt index and create-post schema` |
-| T9 | Multer ≥ 2.3.0, `fileSize` 5 MB (11) | Hardened avatar pipeline | `src/middleware/upload.ts` | `feat(EX1): harden Multer avatar upload with limits and fileFilter` |
-| T10 | Express 5 native async errors (11) | Central error handler | `src/middleware/error.ts` | `feat(EX1): central Express 5 error handler for Zod and Multer` |
-| T11 | `POST /api/v2/media/sign`, `/api/v2/posts` (12, 25) | Routes | `src/routes/media.ts`, `src/routes/posts.ts` | `feat(EX1): media sign/avatar and posts routes` |
-| T12 | Compose server | CORS allowlist, JSON limit, graceful shutdown | `src/app.ts`, `src/server.ts` | `feat(EX1): compose app with CORS allowlist and graceful shutdown` |
+### 3.2 Tasks
+| # | Task | Files | Check |
+|---|---|---|---|
+| T1.1 | Scaffold + env schema (fail fast, names only) | `package.json`, `tsconfig.json`, `.env.example`, `src/config/env.ts` | Missing var → clear exit |
+| T1.2 | Mongo connection (+ public DNS for SRV) | `src/lib/db.ts` | Server logs "connected" (F-11) |
+| T1.3 | Firebase Admin + auth middleware | `src/lib/firebaseAdmin.ts`, `src/middleware/auth.ts`, `src/types/express.d.ts` | No token → 401 |
+| T1.4 | Upload policy + magic bytes | `src/schemas/media.ts`, `src/lib/magicBytes.ts` | 8 magic-byte tests |
+| T1.5 | Cloudinary signing + buffer upload | `src/lib/storage.ts` | Signed fields returned; tampered field → "Invalid Signature" |
+| T1.6 | Post schema (CDN prefix) + model (index, timestamps) | `src/schemas/post.ts`, `src/models/Post.ts` | Foreign URL → 400 |
+| T1.7 | Hardened Multer + error mapper | `src/middleware/upload.ts`, `src/middleware/error.ts` | 6 MB / gif / wrong MIME → 400 |
+| T1.8 | Routes `/media/sign`, `/media/avatar`, `/posts` | `src/routes/media.ts`, `src/routes/posts.ts` | Avatar 201 / fake `.jpg` 400; post 201 |
+| T1.9 | App factory + server entry | `src/app.ts`, `src/server.ts` | `GET /health` 200 |
+| T1.10 | Architecture doc | `ARCHITECTURE.md` | 3-step flow + guardrails documented |
+| T1.11 | Quality gates (ESLint, Vitest + supertest, mocked Firebase) | `eslint.config.js`, `vitest.config.ts`, `tests/**` | lint 0 · 25 tests pass |
 
-### Dependency Order
-`express.d.ts` → `env.ts` → `db.ts` → `firebaseAdmin.ts` → `schemas/media.ts` → `magicBytes.ts` → `storage.ts`
-→ `schemas/post.ts` → `Post.ts` → `auth.ts` → `upload.ts` → `error.ts` → `routes/media.ts` → `routes/posts.ts` → `app.ts` → `server.ts`.
-
-### Verification Checklist (PowerShell + curl against `http://localhost:8080/api/v2`)
-| Check | Expected | Result |
-|---|---|---|
-| Type safety | `npm run typecheck` → 0 errors | [x] |
-| Startup | `[db] MongoDB connected`, `[api] Listening on :8080` | [x] |
-| Health | `GET /health` → 200 | [x] |
-| Auth guard | `POST /media/sign` without token → 401 | [x] |
-| Invalid MIME | `mimeType: image/gif` → 400 | [x] |
-| Oversized | `size: 6291456` → 400 | [x] |
-| Signed fields | `POST /media/sign` → 200 with `folder`, `public_id`, `allowed_formats`, `signature` | [x] |
-| Direct upload | POST file + signed fields to Cloudinary → `secure_url` | [x] |
-| Signature scoping | Change signed `folder` → Cloudinary "Invalid Signature" | [ ] |
-| Create post | `POST /posts` with own `secure_url` → 201, stored with token `authorUid` | [x] |
-| Foreign URL | `POST /posts` with external URL → 400 | [x] |
-| Feed | `GET /posts` → 200, newest first | [x] |
-| Avatar real image | `POST /media/avatar` → 201 + `avatarUrl` | [x] |
-| Avatar fake `.jpg` | Text file declared `image/jpeg` → 400 (magic bytes) | [x] |
-| Avatar wrong MIME | `text/plain` → 400 (fileFilter) | [x] |
-| Multer version | `npm ls multer` → 2.5.0 (≥ 2.3.0) | [x] |
-
-### Known Limitations
-- Cloudinary signatures stay valid for a fixed 1 hour (slide 30 uses `ttl: 3600`); the ≤ 300 s rule of R2/S3 presigned URLs
-  cannot be configured. Mitigated by a server-chosen folder and a one-time random `public_id` per signature.
-- Pusher broadcast on new posts and the frontend `MediaUpload` component belong to Sprint 2 (EX0 ↔ EX1 integration).
+### 3.3 Verification results
+- Manual request checklist all as expected (health, 401, 400s, signed upload, tamper, post, avatar).
+- Lint clean, Vitest 25/25 (8 magic bytes + 17 app routes), no DB connection needed in tests.
 
 ---
 
-## EX2 — Exercises 2.1 + 2.2
+## 4. EX2 — Exercises 2.1 + 2.2 (MCP server + bounded QA agent)
 
-### Goal
-Build a custom MCP server (SDK v2, spec 2026-07-28) exposing typed, read-only web-dev audit tools over stdio,
-and a bounded `ToolLoopAgent` that combines it with Playwright MCP, proposes fixes, and writes files only after human approval.
+### 4.1 Requirements extracted
+- Custom MCP server on SDK v2 (`registerTool`, stdio, stdout = JSON-RPC only), read-only audit tools.
+- Agent built with AI SDK `ToolLoopAgent`, bounded steps, human approval for any write.
+- Playwright MCP limited to read-only browser tools; agent must snapshot the running EX0 app.
 
-### Requirement → Task Mapping
-| # | Requirement (slide) | Task | Files | Commit |
-|---|---|---|---|---|
-| T1 | Planted defects for detection (17) | Broken fixture component (+ local fake `.env`, gitignored) | `fixtures/src/BadCard.tsx`, `fixtures/tsconfig.json` | `test(EX2): add intentionally broken fixture component for audits` |
-| T2 | stdio discipline (13, 26) | stderr-only logger | `src/shared/log.ts` | `feat(EX2): stderr-only logger to keep stdio JSON-RPC clean` |
-| T3 | Safe file access for agent tools | Path-traversal guard, skip-list, size/file caps | `src/shared/walk.ts` | `feat(EX2): sandboxed file walker with traversal guard and limits` |
-| T4 | `check_env_leaks` tool, `isError`, `structuredContent` (13, 17) | Secret / `.env` / Heroku scanner with masking | `src/server/tools/checkEnvLeaks.ts` | `feat(EX2): check_env_leaks tool with masked findings` |
-| T5 | `audit_wcag_buttons` tool (17) | Clickable non-button + unnamed button scanner (comment-aware) | `src/server/tools/auditWcagButtons.ts` | `feat(EX2): audit_wcag_buttons tool, ignoring tags inside comments` |
-| T6 | v2 `registerTool` + `serveStdio` (13, 26) | Server factory registering tools | `src/server/index.ts` | `feat(EX2): MCP v2 server registering tools over stdio` |
-| T7 | Project scaffold | Dependencies, scripts (`server`, `agent`, `inspect`), env template | `package.json`, `package-lock.json`, `tsconfig.json`, `.env.example` | `chore(EX2): scaffold MCP server v2 + agent project` |
-| T8 | Agents must quote real code (fix for hallucinated patches) | `read_source` read-only tool | `src/server/tools/readSource.ts`, `src/server/index.ts` | `feat(EX2): read_source tool so agents quote real code instead of guessing` |
-| T9 | Playwright MCP `browser_snapshot` (14) | Stdio clients for audit server + read-only Playwright tools | `src/agent/mcpClients.ts` | `feat(EX2): connect audit server and read-only Playwright MCP over stdio` |
-| T10 | Mutating tool behind HITL gate (27, 31) | `applyPatch` with sandbox guards and serialized writes | `src/agent/applyPatch.ts` | `feat(EX2): approval-gated applyPatch with sandbox guards and write lock` |
-| T11 | `ToolLoopAgent`, `stopWhen`, `toolApproval` (14, 27) | Bounded Gemini agent with explicit procedure | `src/agent/qaAgent.ts`, `.env.example` | `feat(EX2): bounded ToolLoopAgent with stopWhen and toolApproval` |
-| T12 | Human approval flow (27) | CLI runner: y/N prompt, rejection reasons, real patch outcome | `src/agent/run.ts` | `feat(EX2): CLI runner with y/N approvals and rejection reasons` |
+### 4.2 Tasks
+| # | Task | Files | Check |
+|---|---|---|---|
+| T2.1 | Scaffold with pinned versions | `package.json`, `tsconfig.json`, `.env.example` | `npm ls` matches pins (F-12) |
+| T2.2 | Broken fixtures (fake secrets, bad buttons) | `fixtures/.env`, `fixtures/src/BadCard.tsx`, `fixtures/tsconfig.json` | Fixtures gitignored where needed |
+| T2.3 | Shared stderr logger + safe file walker | `src/shared/log.ts`, `src/shared/walk.ts` | `../EX1` → "outside the project root" |
+| T2.4 | Tool `check_env_leaks` (masked output) | `src/server/tools/checkEnvLeaks.ts` | 6 findings, all masked |
+| T2.5 | Tool `audit_wcag_buttons` (comments blanked) | `src/server/tools/auditWcagButtons.ts` | 3 violations (F-13) |
+| T2.6 | Tool `read_source` (no `.env`) | `src/server/tools/readSource.ts` | Returns source; refuses `.env` (F-15) |
+| T2.7 | Server entry (`serveStdio`, 3 tools) | `src/server/index.ts` | Inspector lists 3 tools |
+| T2.8 | MCP clients (own server + Playwright, 2 tools only) | `src/agent/mcpClients.ts` | `browser_snapshot` works with EX0 running |
+| T2.9 | `applyPatch` with guards + serialized queue | `src/agent/applyPatch.ts` | APPLIED / REJECTED printed (F-16, F-17) |
+| T2.10 | Agent + runner (step cap, approval, "Why?") | `src/agent/qaAgent.ts`, `src/agent/run.ts` | 2 APPLIED, bad aria-label rejected (F-18); `git diff` matches |
+| T2.11 | Quality gates (ESLint no-console, Vitest sandbox) | `eslint.config.js`, `vitest.config.ts`, `tests/**` | lint 0 · 21 tests pass |
 
-### Dependency Order
-`log.ts` → `walk.ts` → `checkEnvLeaks.ts` → `auditWcagButtons.ts` → `readSource.ts` → `server/index.ts`
-→ `mcpClients.ts` → `applyPatch.ts` → `qaAgent.ts` → `run.ts`.
+### 4.3 Verification results
+- Inspector: 3 tools, correct findings, traversal blocked.
+- Agent run: `read_source` → `browser_snapshot` → 2 patches applied → 1 rejected with reason; fixture restored via `git checkout -- EX2/fixtures`.
+- Lint clean, Vitest 21/21 (12 scanners + 9 applyPatch).
 
-### Verification Checklist
-| Check | Expected | Result |
-|---|---|---|
-| Type safety | `npm run typecheck` → 0 errors | [x] |
-| Inspector connect | `mcp-audit-server` over STDIO, Tools listed | [x] |
-| Tool metadata | Title, READ-ONLY badge, described `dir` input | [x] |
-| `check_env_leaks` | `isError: true`, 6 findings, secret values masked | [x] |
-| `audit_wcag_buttons` | `isError: true`, 3 violations (div, span, unnamed button) | [x] |
-| Path traversal | `dir=../EX1` → "outside the project root", server keeps running | [ ] |
-| Agent tool set | 6 tools: 3 audit + `browser_navigate`, `browser_snapshot` + `applyPatch` | [x] |
-| Step / round caps | `isStepCount(15)` per round, ≤ 5 rounds; agent stopped by round 3 | [x] |
-| Live accessibility tree | `browser_snapshot` called with EX0 running | [x] |
-| `read_source` before patch | Patches quote file text verbatim | [x] |
-| HITL approve | Approved `<div>` / `<span>` patches → `[applyPatch] APPLIED`, visible in `git diff` | [x] |
-| HITL reject | Mislabelled `aria-label="Verify…"` patch rejected → file unchanged | [x] |
-| No lost updates | Two approved patches on one file both present in `git diff` | [x] |
-| Secrets not auto-patched | `.env` / secret findings left for a human | [x] |
+---
 
-### Known Limitations
-- `@playwright/mcp` uses the locally installed Chrome; machines without Chrome need `npx playwright install chromium`.
-- Gemini free tier has rate limits; long agent runs may hit quota.
-- The agent's semantic judgement is not reliable (it kept labelling the Like button "Verify"); the human approval gate is mandatory.
-- Inspector 2.13 negotiated the older 2025-11-25 protocol era; the server supports both revisions.
+## 5. EX3 — Exercises 3.1 + 3.2 (governance, CI, career readiness)
+
+### 5.1 Requirements extracted
+- 3.1: an `AGENTS.md` contract that AI agents can follow, plus automated quality gates that block bad code.
+- 3.2: map the skills used in this lab to 2026 web-dev career expectations.
+- No new app code; every gate must run on all three earlier folders.
+
+### 5.2 Tasks
+| # | Task | Files | Check |
+|---|---|---|---|
+| T3.1 | Agent contract (stack, commands, forbidden patterns, PR rules) | `AGENTS.md` | Matches `PROJECT_RULES.md` §2 |
+| T3.2 | EX0 gates: ESLint + Vitest + Playwright/axe | `EX0/eslint.config.js`, `EX0/vitest.config.ts`, `EX0/tests/**`, `EX0/playwright.config.ts` | 14 + 4 pass locally |
+| T3.3 | Fix bugs caught by EX0 gates (test data, WCAG 2.5.3 names) | `EX0/tests/unit/schemas.test.ts`, `EX0/src/components/PostCard.tsx`, `EX0/src/index.css` | axe 0 violations (F-20, F-21) |
+| T3.4 | EX1 gates: ESLint + Vitest + supertest | `EX1/eslint.config.js`, `EX1/vitest.config.ts`, `EX1/tests/**` | 25 pass |
+| T3.5 | EX2 gates: ESLint + Vitest sandbox | `EX2/eslint.config.js`, `EX2/vitest.config.ts`, `EX2/tests/**` | 21 pass |
+| T3.6 | GitHub Actions CI (matrix + e2e `needs`) | `.github/workflows/ci.yml`, `.gitignore` | Run green on GitHub |
+| T3.7 | Align CI Node version with local (Node 24) | `.github/workflows/ci.yml` | Run #2: all 4 jobs green (F-22) |
+| T3.8 | EX3 docs: gate map, test inventory, branch protection, career skills | `EX3/README.md`, `EX3/CAREER_SKILLS_2026.md` | Links and numbers match CI |
+| T3.9 | Evidence folder + shared docs update | `evidence/**`, `PROJECT_RULES.md`, `TASK_DECOMPOSITION.md`, `AI_FAILURE_AUDIT.md` | No secrets / faces in images |
+
+### 5.3 CI design
+| Job | Runs on | Steps | Depends on |
+|---|---|---|---|
+| `quality-gate (EX0)` | ubuntu, Node 24 | `npm ci` → typecheck → lint → test | — |
+| `quality-gate (EX1)` | ubuntu, Node 24 | `npm ci` → typecheck → lint → test | — |
+| `quality-gate (EX2)` | ubuntu, Node 24 | `npm ci` → typecheck → lint → test | — |
+| `e2e (EX0)` | ubuntu, Node 24 | `npm ci` → install Chromium → Playwright + axe; upload report on failure | all three above |
+
+### 5.4 Verification results
+- CI run #1: failed at `npm ci` in EX1 (lockfile from npm 11 read by npm 10 on Node 22), documented as F-22.
+- CI run #2: all 4 jobs green.
+- Local totals: EX0 14 unit + 4 E2E, EX1 25, EX2 21 → 64 tests.
+- Bugs caught by gates before CI: wrong test data (F-20), WCAG 2.5.3 name mismatch caught by axe (F-21).
+
+---
+
+## 6. Lessons applied to the next homework
+- Write gates (lint / tests / axe) together with the code, not after it: two real bugs were only found by gates.
+- Keep CI and local toolchain on the same Node major.
+- Never trust an agent's summary: review `git diff` and the tool's real output.
