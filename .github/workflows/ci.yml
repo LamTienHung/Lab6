@@ -21,7 +21,7 @@ jobs:
     strategy:
       fail-fast: false # report every folder, not just the first failure
       matrix:
-        project: [EX0, EX1, EX2]
+        project: [EX0, EX1, EX2, HW1/api, HW1/web]
     defaults:
       run:
         working-directory: ${{ matrix.project }}
@@ -47,12 +47,20 @@ jobs:
         run: npm test
 
   e2e:
-    name: EX0 · Playwright E2E + axe WCAG
+    name: ${{ matrix.project }} · Playwright E2E + axe WCAG
     runs-on: ubuntu-latest
     needs: quality-gate # only spend browser minutes once the cheap gates are green
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - project: EX0
+            artifact: playwright-report-EX0
+          - project: HW1/web
+            artifact: playwright-report-HW1-web # artifact names cannot contain "/"
     defaults:
       run:
-        working-directory: EX0
+        working-directory: ${{ matrix.project }}
     env:
       # Fake public web config: the E2E flows never call Firebase over the network
       VITE_FIREBASE_API_KEY: ci-fake-api-key
@@ -66,7 +74,7 @@ jobs:
         with:
           node-version: 24
           cache: npm
-          cache-dependency-path: EX0/package-lock.json
+          cache-dependency-path: ${{ matrix.project }}/package-lock.json
 
       - name: Install (lockfile only)
         run: npm ci
@@ -81,6 +89,6 @@ jobs:
         if: failure()
         uses: actions/upload-artifact@v4
         with:
-          name: playwright-report
-          path: EX0/playwright-report
+          name: ${{ matrix.artifact }}
+          path: ${{ matrix.project }}/playwright-report
           retention-days: 7
