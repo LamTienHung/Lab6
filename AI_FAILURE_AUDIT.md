@@ -43,8 +43,15 @@ This file is updated after each exercise (EX) or homework (HW) is completed.
 | F-20 | EX3 | TEST | Test expected a username to be valid but used `'  tu  '` (2 chars after trim, below the 3-char minimum) | Vitest (EX0) | Test data must respect the schema's own limits; boundary cases are named explicitly |
 | F-21 | EX3 | A11Y | EX0 PostCard: Share button named "Copy evidence link", toggle names changed with state → WCAG 2.5.3 label-in-name violation | axe in Playwright | Constant names that start with the visible label; state via `aria-pressed`; feedback via `role="status"` |
 | F-22 | EX3 | CI | CI used Node 22 (npm 10) while lockfiles were made on Node 24 (npm 11) → EX1 `npm ci` failed (missing `gcp-metadata`, `gaxios`, `https-proxy-agent`, `agent-base`) | GitHub Actions run #1 | CI uses the same Node major as local (Node 24) |
+| F-23 | HW1 | PROC | Commands assumed the repo root while the terminal was in `HW1\api` (and later `HW1\`) → `Copy-Item` path not found, stray `HW1\src\lib` folder created | PowerShell error | Every command block starts with `Set-Location (git rev-parse --show-toplevel)` |
+| F-24 | HW1 | PROC | `middleware/auth.ts` sent before `types/express.d.ts` → TS2339 `req.user` does not exist (repeat of F-03 / F-09) | `tsc` | Type declaration files are sent before any file that uses them |
+| F-25 | HW1 | ENV | Read `EX0/.env` with a regex that counted the CRLF `\r` as a value → claimed Pusher was configured; told the user to reuse "the EX0 app" and a script copied empty keys into `HW1/api/.env` | Zod env guard (`PUSHER_KEY: Too small`) + user screenshot | Check secrets by trimmed length, never assume a provider is set up; ask which account/app to use |
+| F-26 | HW1 | PROC | A manual step ("create package.json…") was written as a `#` comment inside a runnable block → `npm install` ran first → `ENOENT package.json` | npm error | Manual steps never go inside a command block; files are created by command (`Copy-Item` / here-string) |
+| F-27 | HW1 | PROC | `HW1/web/playwright.config.ts` was never created; Playwright fell back to defaults and loaded Vitest unit files → "Vitest failed to access its internal state" | Playwright run | Config files are created by a here-string command and checked with `Test-Path` |
+| F-28 | HW1 | A11Y | Story bubble name rendered as "Moderator , story with 2 posts": Chrome inserts a space between flex-child spans before the screen-reader-only text | Playwright `getByRole` exact-name assertion (before delivery) | E2E asserts exact accessible names; screen-reader text must read correctly with an inserted space |
+| F-29 | HW1 | LOGIC | Pusher socket opened in the first StrictMode mount and closed while CONNECTING → console warning "WebSocket is closed before the connection is established" (hidden in EX0 because its Pusher keys were empty) | Human (DevTools console) | Effects that open sockets defer creation (`setTimeout(0)` + `clearTimeout`); verify "console clean" with real keys |
 
-Totals: 22 failures · PROC 5 · ENV 4 · DEP 3 · HALL 2 · A11Y 2 · LOGIC 2 · TYPE 1 · CONC 1 · TEST 1 · CI 1.
+Totals: 29 failures · PROC 9 · ENV 5 · DEP 3 · A11Y 3 · LOGIC 3 · HALL 2 · TYPE 1 · CONC 1 · TEST 1 · CI 1.
 
 ---
 
@@ -178,7 +185,55 @@ Totals: 22 failures · PROC 5 · ENV 4 · DEP 3 · HALL 2 · A11Y 2 · LOGIC 2 �
 
 ---
 
-## 8. Patterns
-- **Most failures were process or environment assumptions (9 of 22)**, not code: ask before assuming accounts, providers and folders.
+## 8. HW1 — Media social platform (api + web)
+
+### F-23 — Commands relative to the wrong folder
+- **What happened:** `Copy-Item EX1\tsconfig.json HW1\api\` was run from inside `HW1\api`; later `..\..\EX1\...` was run from `HW1\`. Paths did not resolve and `New-Item` created a stray `HW1\src\lib`.
+- **Detected by:** PowerShell `ItemNotFoundException` / npm `ENOENT`.
+- **Fix:** Removed the stray folder; every block now starts with `Set-Location (git rev-parse --show-toplevel)` then `Set-Location HW1\<project>`.
+- **Rule:** Extends F-06 — never rely on the terminal's current folder.
+
+### F-24 — Declaration file sent too late
+- **What happened:** `HW1/api/src/middleware/auth.ts` (writes `req.user`) arrived before `HW1/api/src/types/express.d.ts`.
+- **Detected by:** `tsc` — TS2339 `Property 'user' does not exist on type 'Request'`.
+- **Fix:** Sent `express.d.ts`; typecheck clean.
+- **Rule:** Same as F-03 / F-09 — type augmentations come first in the file order.
+
+### F-25 — Assumed Pusher was already configured
+- **What happened:** While reading the uploaded `EX0/.env`, the check `=(.+)$` matched the Windows `\r` line ending, so empty `VITE_PUSHER_KEY=` looked set. The AI told the user to reuse "the same app as EX0" and gave a script that copied the (empty) values into `HW1/api/.env`.
+- **Detected by:** The Zod env guard in `HW1/api/src/config/env.ts` (`PUSHER_KEY: Too small`), then the user's screenshot of `EX0/.env`.
+- **Fix:** Used the existing `lab5-chat` Pusher app; `app_id`, `key`, `secret`, `cluster` copied manually from App Keys; verified with a length-only check.
+- **Rule:** Like F-04 / F-08 — confirm external accounts and keys with the user; check values by trimmed length, never print them.
+
+### F-26 — Manual step hidden in a command block
+- **What happened:** `# create package.json with the content above, then:` sat between commands, so `npm install` ran in an empty `HW1/web`.
+- **Detected by:** `npm error enoent Could not read package.json`.
+- **Fix:** `package.json` generated from EX0 with `Copy-Item` + `-replace`.
+- **Rule:** A command block contains only commands; anything manual is a separate numbered step.
+
+### F-27 — Playwright config missing
+- **What happened:** `HW1/web/playwright.config.ts` was not created. Without a config, Playwright searched the whole folder and executed `tests/unit/*.test.ts`, which import Vitest.
+- **Detected by:** `npm run test:e2e` → "Vitest failed to access its internal state".
+- **Fix:** File created with a PowerShell here-string; `Test-Path` → `True`; 5 E2E passed.
+- **Rule:** Same family as F-19 — create config files by command and verify with `Test-Path` before running tools.
+
+### F-28 — Accessible name with a stray space
+- **What happened:** First `StoriesStrip` version used `<span class="sr-only">, story with 2 posts</span>` after the username span. Chrome joins flex-child spans with a space → "Moderator , story with 2 posts".
+- **Detected by:** Playwright `getByRole('button', { name: /^Moderator, story with 2 posts/ })` timed out (local run, before delivery).
+- **Fix:** Screen-reader text changed to `story, 2 posts` → name "Moderator story, 2 posts"; test asserts the exact name.
+- **Rule:** Assert exact accessible names in E2E; never start hidden text with punctuation.
+
+### F-29 — StrictMode socket warning
+- **What happened:** `HW1/web/src/hooks/useSocialFeed.ts` created the Pusher client inside the effect. StrictMode (dev) mounts → cleans up → mounts, so the first socket was closed while still CONNECTING and Chrome logged a warning. EX0 never showed it because its Pusher keys were empty.
+- **Detected by:** Human, DevTools console with real Pusher keys.
+- **Fix:** Client created in `setTimeout(0)`; cleanup calls `clearTimeout` first, so the first mount never opens a socket. Console clean, "Live updates on" kept.
+- **Rule:** PROJECT_RULES HW1 conventions — defer socket creation in effects; the "console clean" check must run with real keys.
+
+---
+
+## 9. Patterns
+- **Most failures were process or environment assumptions (14 of 29)**, not code: ask before assuming accounts, providers and folders. In HW1 alone, 4 of 7 were about folders, file order or missing files.
 - **Agent output is untrusted (F-15, F-16, F-18):** read-before-write tools, real outcome reporting and human approval caught all three.
 - **Automated gates found bugs humans missed (F-13, F-20, F-21, F-22):** every gate added in EX3 caught at least one real problem.
+- **Configuration that was "never exercised" hides bugs (F-25, F-29):** EX0 looked clean only because Pusher was off; HW1 turned it on and exposed both an empty key and a StrictMode socket warning.
+- **Write commands that do not depend on state (F-23, F-26, F-27):** absolute repo-root navigation and files created by command removed a whole class of errors.

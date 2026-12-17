@@ -67,3 +67,19 @@ Screenshots containing secrets (`.env` files, service-account keys, API keys) we
 | `09-ex0-vitest-14-e2e-4-passed.png` | EX0: 14 unit + 4 E2E passed |
 | `10-ex1-vitest-25-passed.png` | EX1: 25 tests passed |
 | `11-ex2-vitest-21-passed.png` | EX2: 21 tests passed (F-13/F-15/F-17 regressions) |
+
+
+## HW1/ — Full-stack media social platform (`HW1/api` + `HW1/web`)
+| File | Shows |
+|---|---|
+| `01-api-running.png` | `HW1/api` listening on :8080, MongoDB connected, CORS origin allowlist |
+| `02-health-feed-sign-401.png` | Health 200, feed in the new wire format, `/media/sign` without token → 401 |
+| `03-api-vitest-14-passed.png` | `HW1/api`: 14 tests passed (auth, idempotent retry, E11000 race, broadcast once) |
+| `04-web-console-clean-live-on.png` | `HW1/web` feed with "Live updates on" and an empty DevTools Console (after F-29) |
+| `05-upload-progress-pending.png` | Optimistic card shown instantly with a live `<progress>` bar |
+| `06-pusher-debug-inserted.png` | Pusher Debug Console: one `inserted` event on channel `posts` |
+| `07-story-dialog.png` | Stories strip bubble opened as a native `<dialog>` ("Story by …") |
+| `08-client-validation.png` | GIF / file over 5 MB rejected before any request is sent |
+| `09-web-vitest-18-passed.png` | `HW1/web`: 18 unit tests passed (reducer, stories, schemas) |
+| `10-web-e2e-axe-5-passed.png` | `HW1/web`: 5 Playwright tests passed, axe WCAG 2.2 on feed and dialog |
+| `11-actions-hw1-green.png` | GitHub Actions: 5 quality-gate jobs + 2 E2E jobs green |

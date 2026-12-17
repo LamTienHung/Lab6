@@ -19,6 +19,7 @@ This file is updated after each exercise (EX) or homework (HW) is completed.
 | `EX1/` | Ex 1.1 + 1.2 — Express 5 / Mongoose 8 / Cloudinary signed upload / Multer 2 | 11 | 25 | Done |
 | `EX2/` | Ex 2.1 + 2.2 — MCP server (SDK v2) / ToolLoopAgent + Playwright MCP | 11 | 21 | Done |
 | `EX3/` | Ex 3.1 + 3.2 — AGENTS.md / CI gates / 2026 career skills | 9 | runs all 64 | Done |
+| `HW1/api` + `HW1/web` | HW1 — full-stack media social platform (signed upload, stories, optimistic UI, Pusher) | 12 | api 14 · web 18 unit + 5 E2E (axe) | Done |
 
 ---
 
@@ -145,7 +146,63 @@ This file is updated after each exercise (EX) or homework (HW) is completed.
 
 ---
 
-## 6. Lessons applied to the next homework
+## 6. HW1 — Full-stack #JusticeForHimassTanVuu media social platform
+
+### 6.1 Requirements extracted
+- Frontend: React 19 `createRoot`, TS strict, Zod on every input; incident Stories carousel; WCAG 2.2 AA post cards
+  (`<button>`, `aria-pressed`, stable `_id` keys); native `FormData` upload with a real-time progress bar and optimistic updates;
+  Pusher delta sync with cleanup and duplicate prevention; zero console warnings.
+- Backend: Express 5 + Mongoose 8 `Post` (`timestamps: true`, `createdAt` index); `POST /api/v2/media/sign` issuing signed upload
+  parameters (Cloudinary, as in EX1); Firebase Bearer guard on every mutation (401); zero GridFS, zero Heroku URLs.
+- Design decisions: two standalone projects `HW1/api` and `HW1/web` (as `apps/api` / `apps/web` on slide 34); stories derived from
+  the last 24 h of posts instead of a separate collection; `clientRequestId` idempotency key so a retry or a Pusher echo never
+  creates a second card or a second document (Bonus A1 / Challenge B); avatar / Multer route left to EX1.
+
+### 6.2 Tasks
+| # | Task | Files | Check |
+|---|---|---|---|
+| H1.1 | api scaffold from EX1 + Pusher env | `HW1/api/package.json`, `tsconfig.json`, `eslint.config.js`, `vitest.config.ts`, `.env.example`, `src/config/env.ts`, copied libs / middleware / `app.ts` / `server.ts` | Missing `PUSHER_*` → env guard exits with names only |
+| H1.2 | Post model + schema with `clientRequestId` | `HW1/api/src/models/Post.ts`, `src/schemas/media.ts`, `src/schemas/post.ts` | Unique partial index; non-UUID id → 400 |
+| H1.3 | Pusher publisher + idempotent posts route + sign route | `HW1/api/src/lib/realtime.ts`, `src/lib/storage.ts`, `src/routes/media.ts`, `src/routes/posts.ts` | `npm run dev`: health 200, feed in wire format, sign without token 401 |
+| H1.4 | api tests (mocked model, Firebase, Pusher) | `HW1/api/tests/setup.ts`, `tests/app.test.ts` | 14 pass (retry → 200 no event, E11000 → 200) |
+| H1.5 | web scaffold from EX0 | `HW1/web/package.json`, configs, `index.html`, `.env.example`, `src/vite-env.d.ts`, copied auth files | `.env` ignored; 7 `VITE_*` values set |
+| H1.6 | Typed http client + Cloudinary XHR upload | `HW1/web/src/schemas/post.ts`, `src/lib/http.ts`, `src/lib/uploadToCloudinary.ts` | `res.ok` + Zod at every boundary; progress events |
+| H1.7 | Feed reducer + realtime feed hook | `HW1/web/src/features/feed/feedReducer.ts`, `src/hooks/useSocialFeed.ts` | One card whichever of api / Pusher arrives first |
+| H1.8 | Stories builder + strip + viewer | `HW1/web/src/features/stories/buildStories.ts`, `src/components/StoriesStrip.tsx`, `src/components/StoryViewer.tsx` | Enter opens, ←/→ move, Esc closes |
+| H1.9 | Upload hook, card, stream, form, styles, app shell | `HW1/web/src/hooks/useEvidenceUpload.ts`, `src/components/EvidencePostCard.tsx`, `PostStream.tsx`, `EvidenceUploadForm.tsx`, `src/index.css`, `src/App.tsx`, `src/main.tsx` | Real run: card instant, 0 → 100 %, Pusher `inserted`, console clean (F-29) |
+| H1.10 | web tests: unit + Playwright / axe | `HW1/web/playwright.config.ts`, `tests/unit/*.test.ts`, `tests/e2e/hw1.spec.ts` | 18 unit + 5 E2E pass (F-27, F-28) |
+| H1.11 | CI matrix extended | `.github/workflows/ci.yml` | 5 quality-gate + 2 e2e jobs green |
+| H1.12 | Shared docs + evidence | `AGENTS.md`, `PROJECT_RULES.md`, `TASK_DECOMPOSITION.md`, `AI_FAILURE_AUDIT.md`, `evidence/HW1/**`, `evidence/README.md` | No secrets / faces in images |
+
+### 6.3 Commits
+| # | Message |
+|---|---|
+| 1 | `chore(HW1): scaffold api from EX1` |
+| 2 | `feat(HW1): post model and schema with clientRequestId` |
+| 3 | `feat(HW1): pusher publisher and idempotent posts route` |
+| 4 | `test(HW1): api route tests for auth, idempotency and broadcast` |
+| 5 | `chore(HW1): scaffold web from EX0` |
+| 6 | `feat(HW1): typed http client and cloudinary XHR upload with progress` |
+| 7 | `feat(HW1): feed reducer with optimistic reconcile and realtime feed hook` |
+| 8 | `feat(HW1): incident stories strip and dialog viewer` |
+| 9 | `feat(HW1): upload form with progress, evidence card and app shell` |
+| 10 | `test(HW1): reducer, stories and schema unit tests plus playwright axe e2e` |
+| 11 | `ci(HW1): add HW1 api and web to quality gates and e2e matrix` |
+| 12 | `docs(HW1): rules, decomposition, failure audit and evidence` |
+
+### 6.4 Verification results
+- `HW1/api`: typecheck + lint clean, Vitest 14/14; live server: Mongo connected, health 200, EX1 post returned in the new wire format, sign without token 401.
+- `HW1/web`: typecheck + lint clean, Vitest 18/18 (8 reducer + 4 stories + 6 schemas), Playwright 5/5 including axe on the feed and on the story dialog.
+- Manual run with real keys: optimistic card appears instantly, progress reaches 100 %, Pusher Debug Console shows one `inserted` event,
+  exactly one card after confirmation, story bubble and dialog work, DevTools console clean after the F-29 fix.
+- Bugs caught: F-28 by Playwright before delivery, F-29 by the human console check, F-25 by the Zod env guard.
+
+---
+
+## 7. Lessons applied to the next homework
 - Write gates (lint / tests / axe) together with the code, not after it: two real bugs were only found by gates.
 - Keep CI and local toolchain on the same Node major.
 - Never trust an agent's summary: review `git diff` and the tool's real output.
+- Start every command block from the repo root and keep manual steps out of command blocks (F-23, F-26).
+- Turn optional integrations on (real Pusher keys) before calling the console "clean" (F-29).
+- Assert exact accessible names in E2E so screen-reader text bugs fail fast (F-28).
